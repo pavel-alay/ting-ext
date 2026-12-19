@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var extensions: [any PlaygroundExtension] = [
         TranslateExtension(config: config, theme: theme, openSettings: { [weak self] in self?.showSettings(page: "translate") }),
         CalendarExtension(config: config, openSettings: { [weak self] in self?.showSettings(page: "calendar") }),
+        ConfettiExtension(config: config),
     ]
     private lazy var settingsWindow = HostedWindowController(
         frameName: "TingExtSettings",
@@ -56,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         for item in extensions { item.start() }
         makeStatusItem()
+        NSApp.mainMenu = Self.editMenu()
         #if DEBUG
         // For screenshots: `TING_EXT_OPEN=ting-ext://calendar?view=week` opens a panel at launch.
         // Several links, space-separated, open a second apart.
@@ -95,10 +97,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func snapshot(to path: String) {
         let window = NSApp.windows.filter { $0.isVisible && $0.frame.height > 100 }
             .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
-        guard let view = window?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+        guard let window, let view = window.contentView,
+              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
             NSLog("snapshot: no panel"); exit(1)
         }
-        view.cacheDisplay(in: view.bounds, to: rep)
+        if window.isOpaque {
+            view.cacheDisplay(in: view.bounds, to: rep)
+        } else if let layer = view.layer {
+            // The confetti overlay: its layers drawn over the window background, which caching would leave out.
+            let context = NSGraphicsContext(bitmapImageRep: rep)!.cgContext
+            var background = CGColor.black
+            NSApp.effectiveAppearance.performAsCurrentDrawingAppearance {
+                background = NSColor.windowBackgroundColor.cgColor
+            }
+            context.setFillColor(background)
+            context.fill(CGRect(origin: .zero, size: CGSize(width: rep.pixelsWide, height: rep.pixelsHigh)))
+            context.scaleBy(x: CGFloat(rep.pixelsWide) / view.bounds.width, y: CGFloat(rep.pixelsHigh) / view.bounds.height)
+            (layer.presentation() ?? layer).render(in: context)
+        }
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
         exit(0)
     }
@@ -129,6 +145,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: Menu bar
+
+    /// Never shown (the app has no menu bar), but its key equivalents give every text field and sheet
+    /// ⌘Z, ⇧⌘Z, ⌘X, ⌘C, ⌘V, ⌘A and the emoji picker while the app is active.
+    private static func editMenu() -> NSMenu {
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(.separator())
+        let emoji = edit.addItem(withTitle: "Emoji & Symbols", action: #selector(NSApplication.orderFrontCharacterPalette(_:)), keyEquivalent: " ")
+        emoji.keyEquivalentModifierMask = [.control, .command]
+        let menu = NSMenu()
+        let item = NSMenuItem(title: "Edit", action: nil, keyEquivalent: "")
+        item.submenu = edit
+        menu.addItem(item)
+        return menu
+    }
 
     private func makeStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
