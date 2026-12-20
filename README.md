@@ -8,9 +8,8 @@ that hosts them, built on BobukKit. Ting opens them through `ting-ext://` links 
 |---|---|
 | Translate | DeepL between English, Polish and Russian while you type; layout fix, spelling, dictionary, learn CSV |
 | Calendar | Read-only Day / Week / Month / Year views of macOS Calendar, travel time, join meeting links |
-| Confetti | A fullscreen confetti burst over every screen, no panel |
 
-Translate and Calendar are panels, each opened by its own hotkey. The panel is keyboard-first: the footer lists the keys
+Each extension is a panel opened by its own hotkey. The panel is keyboard-first: the footer lists the keys
 that work at the moment (a click on a hint does the same), and the gear (⌘K) holds the rest, Settings (⌘,)
 and Quit.
 
@@ -99,55 +98,6 @@ Today is tinted in the accent colour; the selected day is filled, the same way w
 Meeting links are found in the URL, location and notes (Meet, Zoom, Teams, Webex, Jitsi, Whereby, Slack, TrueConf and the hosts
 listed in `meetingHosts`).
 
-## Confetti
-
-`ting-ext://confetti` fires two cannons from the bottom corners of every screen, on every Space and over
-full-screen apps; clicks go through and nothing takes focus. The pieces pop, slow down in the air, flutter
-and fall off the screen, which ends the burst. There is no panel: bind the link to a key in Ting.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/confetti-dark.png">
-  <img src="docs/images/confetti-light.png" width="440" alt="Confetti: paper and dots in the Rainbow palette, fluttering down">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/confetti-halloween-dark.png">
-  <img src="docs/images/confetti-halloween-light.png" width="440" alt="Confetti: the Halloween emoji set, pumpkins, ghosts, bats and spiders">
-</picture>
-
-Settings › Confetti tunes it; each change saves and fires a preview, so you see it at once.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/confetti-settings-dark.png">
-  <img src="docs/images/confetti-settings-light.png" width="600" alt="Confetti settings: Burst sliders, then Shape and Palette with Edit Sets and Edit Palettes">
-</picture>
-
-- **Burst**: pieces per cannon, spread (the cannon's cone: narrow shoots a jet, wide a fan), gravity
-  (less floats longer) and size. Reset puts the four back.
-- **Pieces**: a drawn shape (mixed paper and dots, paper, dots, streamers, stars, hearts) in a palette, or
-  an emoji set. Emoji sets take a skin tone for people and hands (🎅, 👍); faces like 🥳 have none.
-- **Sets**: emoji sets start as Party, Halloween, Christmas, Valentine's, New Year, Easter, St Patrick's,
-  Lunar New Year and Diwali; palettes as Rainbow, Black & white, Gold and Pastel. They are yours to change:
-  Edit Sets… and Edit Palettes… open a table to rename, refill, add (+ copies the selected row) or remove
-  (−) them, and Restore Defaults brings the originals back.
-
-The `confetti` section of `config.json`:
-
-| Key | Default | Meaning |
-|---|---|---|
-| `pieces` | `300` | Pieces from each cannon, 50–1000 |
-| `spread` | `46` | The cannon's cone in degrees, 10–120 |
-| `gravity` | `650` | Pull in pt/s², 100–2000 |
-| `size` | `1` | Piece size multiplier, 0.5–3 |
-| `shape` | `"mixed"` | `mixed`, `paper`, `dots`, `streamers`, `stars`, `hearts`, or `emoji` |
-| `emojiSet` | `"Party"` | The set `emoji` throws, by name |
-| `skinTone` | `"none"` | `none`, `light`, `mediumLight`, `medium`, `mediumDark`, `dark` |
-| `palette` | `"Rainbow"` | The palette drawn shapes use, by name |
-| `emojiSets` | the nine above | `[{"name": "Party", "emoji": "🎉🥳🎈"}, …]` |
-| `palettes` | the four above | `[{"name": "Gold", "colors": ["#FFD700", "#DAA520", …]}, …]` |
-
-Numbers out of range take the nearest bound; anything unreadable takes the default. An empty or missing
-`emojiSets` or `palettes` is the defaults, so there is always something to pick.
-
 ## Build
 
 ```sh
@@ -168,7 +118,6 @@ For hotkey tools, Shortcuts or `open` in a terminal:
 | `ting-ext://translate?text=słowo` | Show it with the text filled in |
 | `ting-ext://calendar` | Show Calendar |
 | `ting-ext://calendar?view=week` | Show it in `day`, `week`, `month` or `year` view |
-| `ting-ext://confetti` | Fire the confetti |
 | `ting-ext://<id>/toggle` | Open or close the panel, so the same key closes it again |
 | `ting-ext://settings`, `ting-ext://settings/calendar` | Settings, at a page |
 
@@ -183,7 +132,6 @@ Sources/
     App/           menu bar, Settings window, shared theme, PlaygroundExtension protocol
     Translate/     panel, model, services, settings page
     Calendar/      panel, Day / Week / Month / Year views, settings page
-    Confetti/      fullscreen burst, settings page
 Vendor/BobukKit    0.17.3
 ```
 
@@ -203,8 +151,7 @@ Vendor/BobukKit    0.17.3
   "appearance": "system",
   "theme": { "light": { "preset": "github", "panel": "#ffffff", "accent": "#0969da" }, "dark": { … } },
   "translate": { "deepLKey": "…", "hotkeyEnabled": true, "hotkey": "option+cmd+t", "learnEnabled": true, … },
-  "calendar": { "calendars": null, "meetingHosts": [], "hotkeyEnabled": false, "hotkey": "option+cmd+c" },
-  "confetti": { "pieces": 300, "spread": 46, "gravity": 650, "size": 1, "shape": "mixed", "palette": "Rainbow", … }
+  "calendar": { "calendars": null, "meetingHosts": [], "hotkeyEnabled": false, "hotkey": "option+cmd+c" }
 }
 ```
 
@@ -212,7 +159,6 @@ Vendor/BobukKit    0.17.3
 - `translate`: the DeepL key, hotkey, ↩ action, learn list, dictionaries, synonyms, details;
   `"engine": "mock"` translates offline.
 - `calendar`: `calendars` null = all calendars; `meetingHosts`; the hotkey.
-- `confetti`: the burst, shape and sets; see [Confetti](#confetti).
 - `learn.csv` (Translate's Anki list) sits next to it.
 - `TING_EXT_CONFIG` points to another file. Debug builds with `TING_MOCK_CALENDAR=1` show mock events.
 - Panel text size and panel positions: UserDefaults (`by.alay.ting-ext`).

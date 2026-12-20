@@ -29,7 +29,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var extensions: [any PlaygroundExtension] = [
         TranslateExtension(config: config, theme: theme, openSettings: { [weak self] in self?.showSettings(page: "translate") }),
         CalendarExtension(config: config, openSettings: { [weak self] in self?.showSettings(page: "calendar") }),
-        ConfettiExtension(config: config),
     ]
     private lazy var settingsWindow = HostedWindowController(
         frameName: "TingExtSettings",
@@ -97,24 +96,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static func snapshot(to path: String) {
         let window = NSApp.windows.filter { $0.isVisible && $0.frame.height > 100 }
             .max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }
-        guard let window, let view = window.contentView,
-              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+        guard let view = window?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
             NSLog("snapshot: no panel"); exit(1)
         }
-        if window.isOpaque {
-            view.cacheDisplay(in: view.bounds, to: rep)
-        } else if let layer = view.layer {
-            // The confetti overlay: its layers drawn over the window background, which caching would leave out.
-            let context = NSGraphicsContext(bitmapImageRep: rep)!.cgContext
-            var background = CGColor.black
-            NSApp.effectiveAppearance.performAsCurrentDrawingAppearance {
-                background = NSColor.windowBackgroundColor.cgColor
-            }
-            context.setFillColor(background)
-            context.fill(CGRect(origin: .zero, size: CGSize(width: rep.pixelsWide, height: rep.pixelsHigh)))
-            context.scaleBy(x: CGFloat(rep.pixelsWide) / view.bounds.width, y: CGFloat(rep.pixelsHigh) / view.bounds.height)
-            (layer.presentation() ?? layer).render(in: context)
-        }
+        view.cacheDisplay(in: view.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
         exit(0)
     }
